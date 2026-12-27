@@ -188,7 +188,10 @@ internal unsafe partial class Dx11Renderer
             {
                 Width = (uint)(rc.right - rc.left),
                 Height = (uint)(rc.bottom - rc.top),
-                Format = renderer.rtvFormat,
+                // [estell] 本家は renderer.rtvFormat(ゲーム本体の描画先と同じ形式)を使う。
+                // ゲーム画面の外に出したウィンドウの形式を本体側の設定に左右されないよう固定する。
+                // DirectComposition を使わない経路(Create)は本家でも同じ形式で固定されている。
+                Format = DXGI_FORMAT.DXGI_FORMAT_R8G8B8A8_UNORM,
                 Stereo = false,
                 SampleDesc = new(1, 0),
                 BufferUsage = DXGI.DXGI_USAGE_RENDER_TARGET_OUTPUT,
