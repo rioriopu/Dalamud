@@ -14,6 +14,7 @@ using Dalamud.Configuration.Internal;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.ImGuiFileDialog;
+using Dalamud.Interface.Internal.Badge;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin.Internal;
@@ -27,6 +28,7 @@ internal sealed class DevPluginsSettingsEntry : SettingsEntry
 {
     private readonly FileDialogManager fileDialogManager = new();
     private readonly Func<bool>? checkVisibility;
+    private readonly Action? locationAdded;
 
     private List<DevPluginLocationSettings> devPluginLocations = [];
     private bool devPluginLocationsChanged;
@@ -46,10 +48,11 @@ internal sealed class DevPluginsSettingsEntry : SettingsEntry
     private readonly Dictionary<string, (bool HasError, LocationError Error)> errorCache = new();
     private readonly Stopwatch errorCacheAge = new();
 
-    public DevPluginsSettingsEntry(Func<bool>? visibility = null)
+    public DevPluginsSettingsEntry(Func<bool>? visibility = null, Action? locationAdded = null)
     {
         this.Name = LazyLoc.Localize("DalamudSettingsDevPluginLocation", "Dev Plugin Locations");
         this.checkVisibility = visibility;
+        this.locationAdded = locationAdded;
     }
 
     public override bool IsVisible => this.IsDevModeEnabled || this.hadDevPlugins;
@@ -91,7 +94,7 @@ internal sealed class DevPluginsSettingsEntry : SettingsEntry
             }
             else
             {
-                config.DevPluginLoadLocations.Add(pendingLocation);
+                config.DevPluginLoadLocations.Add(pendingLocation.Clone());
             }
         }
 
@@ -315,8 +318,9 @@ internal sealed class DevPluginsSettingsEntry : SettingsEntry
             this.devPluginTempLocation = string.Empty;
         }
 
-        // Enable ImGui asserts if a dev plugin is added, if no choice was made prior
-        Service<DalamudConfiguration>.Get().ImGuiAssertsEnabledAtStartup ??= true;
+        this.locationAdded?.Invoke();
+
+        Service<BadgeManager>.Get().TryUnlockBadge("badge_plugindev", BadgeUnlockMethod.Internal, out _);
     }
 
     /// <summary>
